@@ -1,0 +1,31 @@
+FROM python:3.11-slim
+
+# System libs:
+#  - ffmpeg: extract audio from video uploads
+#  - libsndfile1: required by soundfile/librosa for reading/writing audio
+#  - build-essential + python3-dev: C compiler, needed to build packages
+#    like `diffq` that ship as source (no prebuilt wheel).
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ffmpeg libsndfile1 build-essential python3-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /code
+
+# A current pip finds more prebuilt wheels and builds source packages better.
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel
+
+COPY requirements.txt .
+
+# Install CPU-only torch FIRST (small) so the big GPU build is never pulled,
+# then the rest of the requirements.
+RUN pip install --no-cache-dir torch>=2.3 \
+        --extra-index-url https://download.pytorch.org/whl/cpu \
+    && pip install --no-cache-dir -r requirements.txt
+
+COPY app.py .
+
+# Hugging Face Spaces serves on port 7860. Use writable cache dirs.
+ENV MODEL_DIR=/tmp/models
+ENV HF_HOME=/tmp/hf
+EXPOSE 7860
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "7860"]

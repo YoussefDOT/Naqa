@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نقاء — Naqāʾ</title>
+<!-- Enables SharedArrayBuffer (needed by FFmpeg.wasm) on static hosts that can't
+     set COOP/COEP headers (e.g. GitHub Pages). MUST be served from our own origin —
+     service workers cannot register from a CDN. Harmless when headers are already set. -->
+<script src="coi-serviceworker.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a1410;
+    --bg-2:#0d1a14;
+    --panel:#101f18;
+    --panel-edge:#1c3527;
+    --green:#1db954;
+    --green-soft:#2ecc71;
+    --green-glow:rgba(29,185,84,.35);
+    --gold:#c9a86a;
+    --gold-glow:rgba(201,168,106,.25);
+    --red:#e74c3c;
+    --text:#e8f3ec;
+    --text-dim:#8aa697;
+    --text-faint:#5c7568;
+    --radius:20px;
+    --maxw:680px;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box}
+
+  html,body{height:100%}
+
+  body{
+    font-family:'Vazirmatn',sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    overflow-x:hidden;
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ================= Living background ================= */
+  .bg-gradient{
+    position:fixed;inset:0;z-index:-5;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% -10%, rgba(29,185,84,.10), transparent 60%),
+      radial-gradient(ellipse 70% 50% at 50% 110%, rgba(201,168,106,.06), transparent 60%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+  }
+  .orb{position:fixed;border-radius:50%;filter:blur(90px);pointer-events:none;z-index:-4}
+  .orb.o1{width:540px;height:540px;background:var(--green);opacity:.13;top:-200px;left:-160px;animation:drift1 26s ease-in-out infinite alternate}
+  .orb.o2{width:430px;height:430px;background:var(--gold);opacity:.08;bottom:-170px;right:-130px;animation:drift2 34s ease-in-out infinite alternate}
+  .orb.o3{width:300px;height:300px;background:var(--green-soft);opacity:.07;top:40%;left:60%;animation:drift3 30s ease-in-out infinite alternate}
+  @keyframes drift1{from{transform:translate(0,0) scale(1)}to{transform:translate(90px,60px) scale(1.18)}}
+  @keyframes drift2{from{transform:translate(0,0) scale(1.1)}to{transform:translate(-80px,-50px) scale(.95)}}
+  @keyframes drift3{from{transform:translate(0,0)}to{transform:translate(-70px,90px) scale(1.25)}}
+
+  #fx{position:fixed;inset:0;z-index:-3;pointer-events:none}
+
+  .bg-noise{
+    position:fixed;inset:0;z-index:-2;opacity:.025;pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ================= Language pill ================= */
+  .lang-pill{
+    position:fixed;top:18px;inset-inline-end:18px;z-index:10;
+    display:flex;gap:2px;padding:4px;
+    background:rgba(16,31,24,.8);backdrop-filter:blur(12px);
+    border:1px solid var(--panel-edge);border-radius:999px;
+    box-shadow:0 8px 24px -10px rgba(0,0,0,.6);
+  }
+  .lang-pill button{
+    border:none;background:transparent;color:var(--text-dim);
+    font-family:'Vazirmatn';font-size:.82rem;font-weight:500;
+    padding:6px 16px;border-radius:999px;cursor:pointer;transition:.3s;
+  }
+  .lang-pill button:hover{color:var(--text)}
+  .lang-pill button.active{
+    background:linear-gradient(135deg,var(--green-soft),var(--green));
+    color:#06210f;font-weight:600;
+    box-shadow:0 4px 14px -4px var(--green-glow);
+  }
+
+  /* ================= Header ================= */
+  header{
+    width:100%;max-width:var(--maxw);
+    padding:56px 24px 0;
+    text-align:center;
+    animation:rise .9s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .logo{
+    display:block;margin:0 auto 20px;
+    width:175px;max-width:60vw;height:auto;
+    animation:lfloat 7s ease-in-out infinite;
+  }
+  @keyframes lfloat{
+    0%,100%{transform:translateY(0);filter:drop-shadow(0 0 22px rgba(29,185,84,.22))}
+    50%{transform:translateY(-9px);filter:drop-shadow(0 6px 34px rgba(29,185,84,.38))}
+  }
+  .subtitle{
+    color:var(--text-dim);font-weight:300;font-size:1.02rem;
+    max-width:460px;margin:0 auto;line-height:1.8;
+    animation:rise 1s .1s cubic-bezier(.2,.8,.2,1) both;
+  }
+
+  /* Idle equalizer — a calm pulse under the subtitle */
+  .eq{
+    display:flex;gap:4px;justify-content:center;align-items:flex-end;
+    height:26px;margin-top:22px;opacity:.55;
+    animation:rise 1s .25s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .eq i{
+    width:3px;height:100%;border-radius:3px;
+    background:linear-gradient(180deg,var(--green-soft),var(--green));
+    transform-origin:bottom;
+    animation:eqdance 2.4s ease-in-out infinite;
+  }
+  .eq i:nth-child(1){animation-delay:0s;animation-duration:2.1s}
+  .eq i:nth-child(2){animation-delay:.25s;animation-duration:2.6s}
+  .eq i:nth-child(3){animation-delay:.1s;animation-duration:1.9s}
+  .eq i:nth-child(4){animation-delay:.45s;animation-duration:2.8s}
+  .eq i:nth-child(5){animation-delay:.2s;animation-duration:2.2s}
+  .eq i:nth-child(6){animation-delay:.55s;animation-duration:2.5s}
+  .eq i:nth-child(7){animation-delay:.35s;animation-duration:2s}
+  .eq i:nth-child(8){animation-delay:.05s;animation-duration:2.7s}
+  .eq i:nth-child(9){animation-delay:.5s;animation-duration:2.3s}
+  @keyframes eqdance{0%,100%{transform:scaleY(.18)}50%{transform:scaleY(1)}}
+
+  /* ================= Main card ================= */
+  main{
+    width:100%;max-width:var(--maxw);
+    padding:34px 24px 60px;
+    flex:1;
+  }
+  .card{
+    background:linear-gradient(160deg, var(--panel), var(--bg-2));
+    border:1px solid var(--panel-edge);
+    border-radius:var(--radius);
+    padding:40px 34px;
+    position:relative;overflow:hidden;
+    box-shadow:0 30px 80px -30px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.03);
+    animation:rise 1s .15s cubic-bezier(.2,.8,.2,1) both;
+  }
+  /* gold corner flourishes */
+  .card::before,.card::after{
+    content:"";position:absolute;width:58px;height:58px;
+    border:1px solid var(--gold);opacity:.22;border-radius:6px;
+    transition:opacity .4s;pointer-events:none;
+  }
+  .card::before{top:14px;inset-inline-start:14px;border-inline-end:none;border-bottom:none}
+  .card::after{bottom:14px;inset-inline-end:14px;border-inline-start:none;border-top:none}
+  .card:hover::before,.card:hover::after{opacity:.45}
+  /* cursor-following light */
+  .card .glow{
+    position:absolute;inset:0;border-radius:var(--radius);
+    background:radial-gradient(360px circle at var(--mx,50%) var(--my,50%), rgba(29,185,84,.07), transparent 65%);
+    opacity:0;transition:opacity .5s;pointer-events:none;
+  }
+  .card:hover .glow{opacity:1}
+
+  /* ================= Dropzone ================= */
+  .dropzone{
+    display:block;
+    border:2px dashed var(--panel-edge);
+    border-radius:16px;
+    padding:46px 24px;text-align:center;
+    cursor:pointer;transition:.35s cubic-bezier(.2,.8,.2,1);
+    position:relative;background:rgba(29,185,84,.015);
+    animation:breathe 5s ease-in-out infinite;
+  }
+  @keyframes breathe{
+    0%,100%{box-shadow:0 0 0 0 rgba(29,185,84,0)}
+    50%{box-shadow:0 0 28px -4px rgba(29,185,84,.14)}
+  }
+  .dropzone:hover,.dropzone.drag{
+    border-color:var(--green);
+    background:rgba(29,185,84,.06);
+    transform:translateY(-3px);
+    box-shadow:0 0 0 4px var(--green-glow), 0 18px 40px -18px var(--green-glow);
+    animation:none;
+  }
+  .dropzone .icon{
+    display:block;
+    width:60px;height:60px;margin:0 auto 16px;color:var(--green);
+    filter:drop-shadow(0 0 16px var(--green-glow));
+    transition:transform .4s cubic-bezier(.2,.8,.2,1);
+    animation:ifloat 3.4s ease-in-out infinite;
+  }
+  @keyframes ifloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  .dropzone:hover .icon{animation:none;transform:translateY(-6px) scale(1.08)}
+  .dropzone h3{font-weight:500;font-size:1.12rem;margin-bottom:8px}
+  .dropzone p{color:var(--text-dim);font-weight:300;font-size:.92rem}
+  .dropzone .formats{
+    margin-top:16px;display:inline-block;
+    font-size:.74rem;color:var(--text-faint);letter-spacing:.5px;
+    border:1px solid var(--panel-edge);border-radius:20px;padding:5px 14px;
+    direction:ltr;transition:.3s;
+  }
+  .dropzone:hover .formats{border-color:rgba(29,185,84,.4);color:var(--text-dim)}
+  input[type=file]{display:none}
+
+  /* ================= File chip ================= */
+  .filechip{
+    display:none;align-items:center;gap:14px;
+    background:rgba(29,185,84,.07);border:1px solid var(--panel-edge);
+    border-radius:14px;padding:16px 18px;margin-top:4px;
+    animation:rise .45s cubic-bezier(.2,.8,.2,1) both;
+    transition:border-color .3s;
+  }
+  .filechip:hover{border-color:rgba(29,185,84,.35)}
+  .filechip .fic{
+    width:44px;height:44px;flex-shrink:0;border-radius:12px;
+    background:linear-gradient(135deg,var(--green-soft),var(--green));
+    display:grid;place-items:center;color:#06210f;
+    box-shadow:0 6px 18px -6px var(--green-glow);
+  }
+  .filechip .fic svg{display:none}
+  .filechip[data-kind="audio"] .fic .ic-audio{display:block}
+  .filechip[data-kind="video"] .fic .ic-video{display:block}
+  .filechip .meta{flex:1;min-width:0}
+  .filechip .fname{font-weight:500;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:start}
+  .filechip .fsize{color:var(--text-dim);font-size:.8rem;font-weight:300;margin-top:2px}
+  .filechip .kind-badge{
+    display:inline-block;font-size:.72rem;font-weight:500;
+    color:var(--green-soft);background:rgba(29,185,84,.12);
+    border-radius:6px;padding:1px 8px;margin-inline-end:8px;
+  }
+  .filechip .remove{
+    background:none;border:none;color:var(--text-faint);cursor:pointer;
+    font-size:1.4rem;line-height:1;padding:4px;transition:.25s;
+  }
+  .filechip .remove:hover{color:var(--red);transform:rotate(90deg)}
+
+  /* ================= Button ================= */
+  .btn{
+    width:100%;margin-top:22px;padding:17px;
+    font-family:'Vazirmatn';font-weight:600;font-size:1rem;letter-spacing:.3px;
+    color:#06210f;background:linear-gradient(135deg,var(--green-soft),var(--green));
+    border:none;border-radius:14px;cursor:pointer;
+    transition:.3s cubic-bezier(.2,.8,.2,1);position:relative;overflow:hidden;
+    box-shadow:0 10px 30px -8px var(--green-glow);
+  }
+  .btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 18px 44px -10px var(--green-glow)}
+  .btn:active:not(:disabled){transform:translateY(0) scale(.99)}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+  .btn .shine{
+    position:absolute;top:0;left:-100%;width:60%;height:100%;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);
+    transition:left .65s cubic-bezier(.4,0,.2,1);
+  }
+  .btn:hover:not(:disabled) .shine{left:140%}
+
+  /* ================= Progress ================= */
+  .progress-wrap{display:none;margin-top:8px;animation:rise .5s both}
+  /* lively equalizer while processing */
+  .eq-live{
+    display:flex;gap:5px;justify-content:center;align-items:flex-end;
+    height:44px;margin-bottom:26px;
+  }
+  .eq-live i{
+    width:5px;height:100%;border-radius:4px;
+    background:linear-gradient(180deg,var(--green-soft),var(--green));
+    transform-origin:bottom;box-shadow:0 0 10px var(--green-glow);
+    animation:eqlive .9s ease-in-out infinite;
+  }
+  .eq-live i:nth-child(1){animation-delay:0s;animation-duration:.82s}
+  .eq-live i:nth-child(2){animation-delay:.12s;animation-duration:1.05s}
+  .eq-live i:nth-child(3){animation-delay:.05s;animation-duration:.72s}
+  .eq-live i:nth-child(4){animation-delay:.22s;animation-duration:.95s}
+  .eq-live i:nth-child(5){animation-delay:.09s;animation-duration:1.15s}
+  .eq-live i:nth-child(6){animation-delay:.3s;animation-duration:.78s}
+  .eq-live i:nth-child(7){animation-delay:.18s;animation-duration:1s}
+  .eq-live i:nth-child(8){animation-delay:.02s;animation-duration:.88s}
+  .eq-live i:nth-child(9){animation-delay:.26s;animation-duration:1.1s}
+  .eq-live i:nth-child(10){animation-delay:.14s;animation-duration:.8s}
+  .eq-live i:nth-child(11){animation-delay:.34s;animation-duration:.98s}
+  .eq-live i:nth-child(12){animation-delay:.07s;animation-duration:1.2s}
+  @keyframes eqlive{0%,100%{transform:scaleY(.15)}50%{transform:scaleY(1)}}
+
+  .progress-head{
+    display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;
+  }
+  .progress-msg{font-weight:400;font-size:.98rem;color:var(--text);transition:.3s}
+  .progress-pct{font-weight:600;font-size:.9rem;color:var(--green-soft);font-variant-numeric:tabular-nums}
+  .progress-track{
+    height:10px;background:rgba(255,255,255,.04);border-radius:20px;
+    overflow:hidden;border:1px solid var(--panel-edge);position:relative;
+  }
+  .progress-bar{
+    height:100%;width:0%;border-radius:20px;
+    background:linear-gradient(90deg,var(--green),var(--green-soft));
+    transition:width .6s cubic-bezier(.3,.7,.4,1);
+    position:relative;box-shadow:0 0 12px var(--green-glow);
+  }
+  .progress-bar::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);
+    background-size:200% 100%;animation:sheen 1.6s linear infinite;
+  }
+  .progress-sub{margin-top:12px;font-size:.8rem;color:var(--text-faint);font-weight:300;text-align:center}
+
+  /* ================= Result ================= */
+  .result{display:none;text-align:center;margin-top:8px;animation:rise .6s both}
+  .result .checkwrap{position:relative;width:78px;height:78px;margin:0 auto 20px}
+  .result .check{
+    width:78px;height:78px;border-radius:50%;
+    background:rgba(29,185,84,.12);border:1px solid var(--green);
+    display:grid;place-items:center;color:var(--green-soft);
+    box-shadow:0 0 34px var(--green-glow);
+    animation:pop .5s cubic-bezier(.2,1.4,.4,1) both;
+  }
+  .result .check path{
+    stroke-dasharray:30;stroke-dashoffset:30;
+    animation:draw .55s .25s cubic-bezier(.3,.7,.4,1) forwards;
+  }
+  @keyframes draw{to{stroke-dashoffset:0}}
+  /* ring ripple */
+  .result .checkwrap::after{
+    content:"";position:absolute;inset:0;border-radius:50%;
+    border:1px solid var(--green);opacity:0;
+    animation:ring 1s .2s ease-out;
+  }
+  @keyframes ring{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.9);opacity:0}}
+  /* spark burst (spans injected by JS) */
+  .spark{
+    position:absolute;top:50%;left:50%;width:5px;height:5px;border-radius:50%;
+    pointer-events:none;opacity:0;
+    animation:spark .85s cubic-bezier(.2,.7,.3,1) forwards;
+  }
+  @keyframes spark{
+    0%{transform:translate(-50%,-50%) scale(1);opacity:1}
+    100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2);opacity:0}
+  }
+  .result h3{font-weight:600;font-size:1.35rem;margin-bottom:6px}
+  .result p{color:var(--text-dim);font-weight:300;margin-bottom:24px;line-height:1.7}
+  .dl-stack{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
+  .download-btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;
+    padding:15px 32px;font-family:'Vazirmatn';font-weight:600;font-size:.98rem;
+    color:#06210f;background:linear-gradient(135deg,var(--green-soft),var(--green));
+    border:none;border-radius:14px;cursor:pointer;text-decoration:none;
+    transition:.3s cubic-bezier(.2,.8,.2,1);position:relative;overflow:hidden;
+    box-shadow:0 10px 30px -8px var(--green-glow);
+  }
+  .download-btn:hover{transform:translateY(-2px);box-shadow:0 18px 44px -10px var(--green-glow)}
+  .download-btn.video{background:linear-gradient(135deg,#27ae60,#1a7a3c);display:none}
+  .again{
+    display:block;margin:20px auto 0;background:none;border:none;
+    color:var(--text-dim);font-family:'Vazirmatn';font-weight:300;font-size:.88rem;
+    cursor:pointer;transition:.25s;text-decoration:underline;text-underline-offset:3px;
+  }
+  .again:hover{color:var(--green-soft)}
+
+  /* ================= Error ================= */
+  .error{
+    display:none;margin-top:22px;padding:16px 18px;
+    background:rgba(231,76,60,.08);border:1px solid rgba(231,76,60,.3);
+    border-radius:14px;color:#f3b6af;font-size:.9rem;font-weight:300;line-height:1.7;
+    animation:shake .45s cubic-bezier(.3,.7,.4,1), rise .4s both;
+  }
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    20%{transform:translateX(-6px)}40%{transform:translateX(6px)}
+    60%{transform:translateX(-3px)}80%{transform:translateX(3px)}
+  }
+  .error b{font-weight:600;color:var(--red)}
+
+  /* ================= Footer ================= */
+  footer{
+    width:100%;max-width:var(--maxw);padding:0 24px 42px;text-align:center;
+    color:var(--text-faint);font-size:.82rem;font-weight:300;
+  }
+  footer .verse{
+    font-family:'Amiri',serif;color:var(--gold);margin-bottom:8px;font-size:1rem;
+    opacity:.75;text-shadow:0 0 18px var(--gold-glow);
+  }
+
+  /* ================= Animations ================= */
+  @keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes sheen{0%{background-position:200% 0}100%{background-position:-200% 0}}
+  @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+
+  /* Respect users who prefer less motion */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.15s !important}
+    #fx{display:none}
+  }
+
+  @media(max-width:520px){
+    .logo{width:142px}
+    .card{padding:30px 20px}
+    .dropzone{padding:36px 16px}
+  }
+</style>
+</head>
+<body>
+  <div class="bg-gradient"></div>
+  <div class="orb o1"></div>
+  <div class="orb o2"></div>
+  <div class="orb o3"></div>
+  <canvas id="fx"></canvas>
+  <div class="bg-noise"></div>
+
+  <div class="lang-pill" id="langPill">
+    <button data-lang="ar" class="active">عربي</button>
+    <button data-lang="en">EN</button>
+  </div>
+
+  <header>
+    <img class="logo" src="naqaa.png" alt="نقاء">
+    <p class="subtitle" data-i18n="subtitle"></p>
+    <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </header>
+
+  <main>
+    <div class="card">
+      <div class="glow"></div>
+
+      <!-- Upload state -->
+      <div id="uploadState">
+        <label class="dropzone" id="dropzone" for="fileInput">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M12 16V4M12 4L7 9M12 4l5 5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round"/>
+          </svg>
+          <h3 data-i18n="dropTitle"></h3>
+          <p data-i18n="dropSub"></p>
+          <span class="formats">MP3 · WAV · MP4 · MOV · M4A · WEBM</span>
+        </label>
+        <input type="file" id="fileInput" accept="audio/*,video/*">
+
+        <div class="filechip" id="fileChip" data-kind="audio">
+          <div class="fic">
+            <svg class="ic-audio" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 18V5l12-2v13" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+            </svg>
+            <svg class="ic-video" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="5" width="14" height="14" rx="2"/>
+              <path d="M16 10l6-3v10l-6-3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="meta">
+            <div class="fname" id="fileName"></div>
+            <div class="fsize"><span class="kind-badge" id="fileKind"></span><span id="fileSize"></span></div>
+          </div>
+          <button class="remove" id="removeBtn" title="Remove">&times;</button>
+        </div>
+
+        <button class="btn" id="processBtn" disabled>
+          <span class="shine"></span>
+          <span data-i18n="btnProcess"></span>
+        </button>
+
+        <div class="error" id="errorBox"></div>
+      </div>
+
+      <!-- Progress state -->
+      <div class="progress-wrap" id="progressWrap">
+        <div class="eq-live" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <div class="progress-head">
+          <span class="progress-msg" id="progressMsg"></span>
+          <span class="progress-pct" id="progressPct">0%</span>
+        </div>
+        <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+        <div class="progress-sub" id="progressSub" data-i18n="progressSub"></div>
+      </div>
+
+      <!-- Result state -->
+      <div class="result" id="resultState">
+        <div class="checkwrap" id="checkwrap">
+          <div class="check">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </div>
+        <h3 data-i18n="resultTitle"></h3>
+        <p id="resultMsg"></p>
+        <div class="dl-stack">
+          <a class="download-btn" id="downloadBtn" download="vocals.wav">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 4v12m0 0l-5-5m5 5l5-5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M4 20h16" stroke-linecap="round"/>
+            </svg>
+            <span data-i18n="dlAudio"></span>
+          </a>
+          <a class="download-btn video" id="downloadVideoBtn" download="clean.mp4">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 4v12m0 0l-5-5m5 5l5-5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M4 20h16" stroke-linecap="round"/>
+            </svg>
+            <span data-i18n="dlVideo"></span>
+          </a>
+        </div>
+        <button class="again" id="againBtn" data-i18n="again"></button>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="verse">وَقُل رَّبِّ زِدْنِي عِلْمًا</div>
+    <div data-i18n="footer"></div>
+  </footer>
+
+<script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js" crossorigin="anonymous"></script>
+<script>
+  // ====== CONFIG ======
+  const API_SEPARATE = "https://yousseff64-music-remover.hf.space/separate";
+
+  // ====== i18n ======
+  const I18N = {
+    ar: {
+      subtitle: "أزل الموسيقى من أي مقطع صوتي أو فيديو واحتفظ بالصوت النقي. مجاني وخاص، صُنع بعناية.",
+      dropTitle: "أسقط ملفك هنا",
+      dropSub: "أو اضغط للاختيار — صوت أو فيديو",
+      btnProcess: "إزالة الموسيقى",
+      kindAudio: "صوت",
+      kindVideo: "فيديو",
+      progressSub: "قد يستغرق هذا بضع دقائق — أبقِ هذه الصفحة مفتوحة.",
+      resultTitle: "تمت إزالة الموسيقى",
+      audioReady: "ملفك الصوتي النقي جاهز للتنزيل.",
+      assembling: "الصوت جاهز — جارٍ تركيب الفيديو النظيف في متصفحك…",
+      bothReady: "الصوت والفيديو النقيان جاهزان للتنزيل.",
+      muxFailed: "الصوت جاهز، لكن تعذّر تركيب الفيديو — يمكنك تنزيل الصوت أعلاه.",
+      dlAudio: "تنزيل الصوت النقي",
+      dlVideo: "تنزيل الفيديو النقي (MP4)",
+      again: "معالجة ملف آخر",
+      footer: "نقاء — ملفاتك تُعالج ولا تُخزَّن أبدًا.",
+      errPrefix: "حدث خطأ ما.",
+      errBusy: "الخدمة مشغولة حاليًا. الرجاء الانتظار دقيقة والمحاولة مجددًا.",
+      errGeneric: "تعذّرت معالجة هذا الملف. حاول مرة أخرى.",
+      done: "تم!",
+      msgs: [
+        { at:0,  text:"جارٍ رفع ملفك…" },
+        { at:12, text:"جارٍ تشغيل المحرك…" },
+        { at:22, text:"جارٍ استخراج المسار الصوتي…" },
+        { at:35, text:"جارٍ تحليل الصوت…" },
+        { at:50, text:"جارٍ فصل الصوت عن الموسيقى…" },
+        { at:68, text:"جارٍ عزل الصوت النقي…" },
+        { at:82, text:"جارٍ تحسين النتيجة…" },
+        { at:92, text:"اقتربنا من النهاية…" },
+      ],
+    },
+    en: {
+      subtitle: "Remove music from any audio or video, leaving clean voice. Free, private, and built with care.",
+      dropTitle: "Drop your file here",
+      dropSub: "or tap to browse — audio or video",
+      btnProcess: "Remove Music",
+      kindAudio: "Audio",
+      kindVideo: "Video",
+      progressSub: "This can take a couple of minutes — please keep this tab open.",
+      resultTitle: "Music removed",
+      audioReady: "Your clean audio is ready to download.",
+      assembling: "Audio ready — assembling the clean video in your browser…",
+      bothReady: "Your clean audio and video are ready to download.",
+      muxFailed: "Audio is ready, but the video could not be assembled — download the WAV above.",
+      dlAudio: "Download Clean Audio",
+      dlVideo: "Download Clean Video (MP4)",
+      again: "Process another file",
+      footer: "Naqāʾ — your files are processed and never stored.",
+      errPrefix: "Something went wrong.",
+      errBusy: "The service is busy right now. Please wait a minute and try again.",
+      errGeneric: "The server could not process this file. Please try again.",
+      done: "Done!",
+      msgs: [
+        { at:0,  text:"Uploading your file…" },
+        { at:12, text:"Waking up the engine…" },
+        { at:22, text:"Extracting the audio track…" },
+        { at:35, text:"Analysing the soundscape…" },
+        { at:50, text:"Separating voice from music…" },
+        { at:68, text:"Isolating the vocals…" },
+        { at:82, text:"Polishing the clean audio…" },
+        { at:92, text:"Almost there…" },
+      ],
+    },
+  };
+
+  let lang = localStorage.getItem('naqa_lang') || 'ar';
+
+  function t(key){ return I18N[lang][key]; }
+
+  function applyLang(){
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      el.textContent = t(el.dataset.i18n);
+    });
+    if (resultMsg.dataset.key) resultMsg.textContent = t(resultMsg.dataset.key);
+    if (fileKind.dataset.key)  fileKind.textContent  = t(fileKind.dataset.key);
+    document.querySelectorAll('.lang-pill button').forEach(b =>
+      b.classList.toggle('active', b.dataset.lang === lang));
+  }
+
+  document.getElementById('langPill').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-lang]');
+    if (!btn || btn.dataset.lang === lang) return;
+    lang = btn.dataset.lang;
+    localStorage.setItem('naqa_lang', lang);
+    applyLang();
+  });
+
+  // ====== Elements ======
+  const dropzone         = document.getElementById('dropzone');
+  const fileInput        = document.getElementById('fileInput');
+  const fileChip         = document.getElementById('fileChip');
+  const fileName         = document.getElementById('fileName');
+  const fileSize         = document.getElementById('fileSize');
+  const fileKind         = document.getElementById('fileKind');
+  const removeBtn        = document.getElementById('removeBtn');
+  const processBtn       = document.getElementById('processBtn');
+  const errorBox         = document.getElementById('errorBox');
+  const uploadState      = document.getElementById('uploadState');
+  const progressWrap     = document.getElementById('progressWrap');
+  const progressMsg      = document.getElementById('progressMsg');
+  const progressPct      = document.getElementById('progressPct');
+  const progressBar      = document.getElementById('progressBar');
+  const resultState      = document.getElementById('resultState');
+  const resultMsg        = document.getElementById('resultMsg');
+  const downloadBtn      = document.getElementById('downloadBtn');
+  const downloadVideoBtn = document.getElementById('downloadVideoBtn');
+  const againBtn         = document.getElementById('againBtn');
+  const checkwrap        = document.getElementById('checkwrap');
+
+  let selectedFile  = null;
+  let progressTimer = null;
+  let blobUrls      = [];
+
+  applyLang();
+
+  // ====== Floating particles background ======
+  (function(){
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const c = document.getElementById('fx');
+    const ctx = c.getContext('2d');
+    let w, h, parts = [];
+    function resize(){ w = c.width = innerWidth; h = c.height = innerHeight; }
+    resize();
+    addEventListener('resize', resize);
+
+    function newPart(init){
+      return {
+        x: Math.random() * w,
+        y: init ? Math.random() * h : h + 12,
+        r: Math.random() * 1.8 + .4,
+        speed: Math.random() * .32 + .07,
+        drift: (Math.random() - .5) * .16,
+        phase: Math.random() * Math.PI * 2,
+        twinkle: Math.random() * .02 + .006,
+        gold: Math.random() < .18,
+      };
+    }
+    const COUNT = Math.min(55, Math.floor(innerWidth / 22));
+    for (let i = 0; i < COUNT; i++) parts.push(newPart(true));
+
+    (function tick(){
+      ctx.clearRect(0, 0, w, h);
+      for (const p of parts){
+        p.y -= p.speed;
+        p.x += p.drift;
+        p.phase += p.twinkle;
+        if (p.y < -12 || p.x < -12 || p.x > w + 12) Object.assign(p, newPart(false));
+        const a = .18 + .3 * Math.abs(Math.sin(p.phase));
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, 7);
+        ctx.fillStyle = p.gold ? `rgba(201,168,106,${a})` : `rgba(46,204,113,${a})`;
+        ctx.fill();
+      }
+      requestAnimationFrame(tick);
+    })();
+  })();
+
+  // ====== Cursor-following light on the card ======
+  document.querySelectorAll('.card').forEach(card => {
+    card.addEventListener('pointermove', e => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+  });
+
+  // ====== FFmpeg (lazy-loaded, muxes local video uploads in-browser) ======
+  let _ff = null, _fetchFile = null, _ffLoading = null;
+
+  function isVideoFile(file){
+    return file.type.startsWith('video/') ||
+           /\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(file.name);
+  }
+
+  function ensureFFmpeg(){
+    if (_ff && _ff.isLoaded()) return Promise.resolve();
+    if (_ffLoading) return _ffLoading;
+    if (typeof SharedArrayBuffer === 'undefined') {
+      return Promise.reject(new Error('SharedArrayBuffer unavailable'));
+    }
+    const { createFFmpeg, fetchFile } = FFmpeg;
+    _fetchFile = fetchFile;
+    _ff = createFFmpeg({
+      corePath: 'https://unpkg.com/@ffmpeg/core@0.11.0/dist/ffmpeg-core.js',
+      log: false,
+    });
+    _ffLoading = _ff.load().then(() => { _ffLoading = null; });
+    return _ffLoading;
+  }
+
+  async function muxVideoWithAudio(videoFile, audioBlob){
+    await ensureFFmpeg();
+    const ext = videoFile.name.split('.').pop().toLowerCase();
+    const inName = 'input.' + ext;
+    _ff.FS('writeFile', inName,       await _fetchFile(videoFile));
+    _ff.FS('writeFile', 'vocals.wav', await _fetchFile(audioBlob));
+    try {
+      // Fast path: copy the video stream untouched.
+      await _ff.run('-i', inName, '-i', 'vocals.wav',
+        '-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','192k',
+        '-shortest','output.mp4');
+    } catch(_) {
+      // Some containers/codecs can't be stream-copied into mp4 — re-encode.
+      await _ff.run('-i', inName, '-i', 'vocals.wav',
+        '-map','0:v:0','-map','1:a:0','-c:v','libx264','-preset','ultrafast',
+        '-c:a','aac','-b:a','192k','-shortest','output.mp4');
+    }
+    const data = _ff.FS('readFile', 'output.mp4');
+    [inName,'vocals.wav','output.mp4'].forEach(f => { try{_ff.FS('unlink',f);}catch(_){} });
+    return new Blob([data.buffer], { type:'video/mp4' });
+  }
+
+  // ====== File selection ======
+  function humanSize(b){
+    if (b < 1024)    return b + ' B';
+    if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+    return (b/1048576).toFixed(1) + ' MB';
+  }
+
+  function setFile(file){
+    selectedFile = file;
+    const video = isVideoFile(file);
+    fileChip.dataset.kind = video ? 'video' : 'audio';
+    fileKind.dataset.key = video ? 'kindVideo' : 'kindAudio';
+    fileKind.textContent = t(fileKind.dataset.key);
+    fileName.textContent = file.name;
+    fileSize.textContent = humanSize(file.size);
+    fileChip.style.display = 'flex';
+    dropzone.style.display = 'none';
+    processBtn.disabled = false;
+    errorBox.style.display = 'none';
+    // Pre-warm FFmpeg while the user is still clicking around.
+    if (video) ensureFFmpeg().catch(()=>{});
+  }
+
+  function clearFile(){
+    selectedFile = null;
+    fileInput.value = '';
+    fileChip.style.display = 'none';
+    dropzone.style.display = 'block';
+    processBtn.disabled = true;
+  }
+
+  fileInput.addEventListener('change', e => {
+    if (e.target.files.length) setFile(e.target.files[0]);
+  });
+  removeBtn.addEventListener('click', e => { e.preventDefault(); clearFile(); });
+
+  ['dragenter','dragover'].forEach(ev =>
+    dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.add('drag'); }));
+  ['dragleave','drop'].forEach(ev =>
+    dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.remove('drag'); }));
+  dropzone.addEventListener('drop', e => {
+    if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
+  });
+
+  // ====== Progress ======
+  function startProgress(){
+    let pct = 0;
+    lastMsg = '';
+    updateMessage(0);
+    progressTimer = setInterval(() => {
+      const remaining = 95 - pct;
+      pct += Math.max(0.15, remaining * 0.012);
+      if (pct > 95) pct = 95;
+      setBar(pct);
+    }, 250);
+  }
+  function setBar(pct){
+    progressBar.style.width = pct + '%';
+    progressPct.textContent = Math.round(pct) + '%';
+    updateMessage(pct);
+  }
+  let lastMsg = '';
+  function updateMessage(pct){
+    const msgs = I18N[lang].msgs;
+    let msg = msgs[0].text;
+    for (const m of msgs){ if (pct >= m.at) msg = m.text; }
+    if (msg !== lastMsg){ progressMsg.textContent = msg; lastMsg = msg; }
+  }
+  function finishProgress(){
+    clearInterval(progressTimer);
+    setBar(100);
+    progressMsg.textContent = t('done');
+  }
+
+  // ====== Helpers ======
+  function setResultMsg(key){
+    resultMsg.dataset.key = key;
+    resultMsg.textContent = t(key);
+  }
+
+  function showError(message){
+    clearInterval(progressTimer);
+    progressWrap.style.display = 'none';
+    uploadState.style.display = 'block';
+    if (selectedFile){ fileChip.style.display='flex'; dropzone.style.display='none'; }
+    errorBox.innerHTML = '<b>' + t('errPrefix') + '</b> ' + (message || t('errGeneric'));
+    errorBox.style.display = 'block';
+  }
+
+  function burstSparks(){
+    // little green & gold sparks flying out of the checkmark
+    for (let i = 0; i < 14; i++){
+      const s = document.createElement('span');
+      s.className = 'spark';
+      const ang = (Math.PI * 2 * i) / 14 + Math.random() * .5;
+      const dist = 46 + Math.random() * 38;
+      s.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+      s.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
+      s.style.background = Math.random() < .35 ? 'var(--gold)' : 'var(--green-soft)';
+      s.style.animationDelay = (Math.random() * .15) + 's';
+      checkwrap.appendChild(s);
+      setTimeout(() => s.remove(), 1200);
+    }
+  }
+
+  function showResult(){
+    setTimeout(() => {
+      progressWrap.style.display = 'none';
+      resultState.style.display = 'block';
+      setTimeout(burstSparks, 350);
+    }, 700);
+  }
+
+  function wireAudioDownload(blob, base){
+    const url = URL.createObjectURL(blob);
+    blobUrls.push(url);
+    downloadBtn.href = url;
+    downloadBtn.setAttribute('download', base + '_clean.wav');
+  }
+  function wireVideoDownload(blob, base){
+    const url = URL.createObjectURL(blob);
+    blobUrls.push(url);
+    downloadVideoBtn.href = url;
+    downloadVideoBtn.setAttribute('download', base + '_clean.mp4');
+    downloadVideoBtn.style.display = 'inline-flex';
+  }
+
+  async function apiError(res){
+    let detail = t('errGeneric');
+    try { const j = await res.json(); if (j.detail) detail = j.detail; } catch(_){}
+    if (res.status === 503) detail = t('errBusy');
+    return new Error(detail);
+  }
+
+  // ====== Process ======
+  processBtn.addEventListener('click', async () => {
+    if (!selectedFile) return;
+    const file = selectedFile;
+    const isVideo = isVideoFile(file);
+
+    uploadState.style.display = 'none';
+    progressWrap.style.display = 'block';
+    startProgress();
+
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const res = await fetch(API_SEPARATE, { method:'POST', body:form });
+      if (!res.ok) throw await apiError(res);
+
+      const audioBlob = await res.blob();
+      finishProgress();
+
+      const base = file.name.replace(/\.[^.]+$/, '');
+      wireAudioDownload(audioBlob, base);
+      downloadVideoBtn.style.display = 'none';
+      setResultMsg(isVideo ? 'assembling' : 'audioReady');
+      showResult();
+
+      if (isVideo){
+        try {
+          const videoBlob = await muxVideoWithAudio(file, audioBlob);
+          wireVideoDownload(videoBlob, base);
+          setResultMsg('bothReady');
+        } catch(muxErr){
+          console.error('Video mux failed:', muxErr);
+          setResultMsg('muxFailed');
+        }
+      }
+    } catch(err){
+      showError(err.message);
+    }
+  });
+
+  // ====== Reset ======
+  againBtn.addEventListener('click', () => {
+    resultState.style.display = 'none';
+    uploadState.style.display = 'block';
+    progressBar.style.width = '0%';
+    progressPct.textContent = '0%';
+    lastMsg = '';
+    delete resultMsg.dataset.key;
+    downloadVideoBtn.style.display = 'none';
+    downloadVideoBtn.href = '';
+    downloadBtn.href = '';
+    blobUrls.forEach(u => URL.revokeObjectURL(u));
+    blobUrls = [];
+    clearFile();
+  });
+</script>
+</body>
+</html>
